@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>초특급 가위바위보 게임</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Noto Sans KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .choice-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .choice-btn:hover {
+            transform: scale(1.1);
+        }
+        .choice-btn:active {
+            transform: scale(0.95);
+        }
+        /* 손 흔드는 애니메이션 */
+        @keyframes shake {
+            0% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-10px) rotate(-5deg); }
+            50% { transform: translateY(0) rotate(0deg); }
+            75% { transform: translateY(-10px) rotate(5deg); }
+            100% { transform: translateY(0) rotate(0deg); }
+        }
+        .shaking {
+            animation: shake 0.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 text-gray-800">
+
+    <div class="bg-white rounded-3xl shadow-2xl p-6 md:p-8 max-w-md w-full text-center border-4 border-indigo-200">
+        <!-- 타이틀 영역 -->
+        <h1 class="text-3xl md:text-4xl font-black text-indigo-700 mb-2 tracking-tight">✊✌️✋ 가위바위보!</h1>
+        <p class="text-gray-500 text-sm md:text-base mb-6">컴퓨터를 이기고 최고 연승 기록에 도전하세요!</p>
+
+        <!-- 전적 판 (Score Board) -->
+        <div class="grid grid-cols-3 gap-2 bg-indigo-50 p-4 rounded-2xl mb-6">
+            <div>
+                <p class="text-xs text-gray-500 font-bold">승리</p>
+                <p id="wins" class="text-xl font-extrabold text-green-600">0</p>
+            </div>
+            <div class="border-x border-indigo-100">
+                <p class="text-xs text-gray-500 font-bold">무승부</p>
+                <p id="draws" class="text-xl font-extrabold text-gray-500">0</p>
+            </div>
+            <div>
+                <p class="text-xs text-gray-500 font-bold">패배</p>
+                <p id="losses" class="text-xl font-extrabold text-red-500">0</p>
+            </div>
+        </div>
+
+        <!-- 연승 표시 -->
+        <div class="flex justify-between items-center px-2 mb-6">
+            <span class="text-sm font-bold text-indigo-500">현재 연승: <span id="current-streak" class="text-indigo-700 text-lg">0</span>🔥</span>
+            <span class="text-sm font-bold text-amber-500">최고 연승: <span id="max-streak" class="text-amber-600 text-lg">0</span>🏆</span>
+        </div>
+
+        <!-- 대결 화면 -->
+        <div class="flex justify-around items-center bg-gray-50 rounded-2xl p-6 mb-6 border border-gray-100 relative min-h-[160px]">
+            <!-- 플레이어 -->
+            <div class="flex flex-col items-center">
+                <span class="text-xs font-bold text-gray-400 mb-2">나</span>
+                <div id="player-display" class="text-6xl md:text-7xl">❓</div>
+                <span id="player-label" class="text-xs font-bold text-gray-500 mt-2">-</span>
+            </div>
+
+            <!-- VS -->
+            <div class="text-2xl font-black text-indigo-300">VS</div>
+
+            <!-- 컴퓨터 -->
+            <div class="flex flex-col items-center">
+                <span class="text-xs font-bold text-gray-400 mb-2">컴퓨터</span>
+                <div id="computer-display" class="text-6xl md:text-7xl">❓</div>
+                <span id="computer-label" class="text-xs font-bold text-gray-500 mt-2">-</span>
+            </div>
+        </div>
+
+        <!-- 결과 메시지 판 -->
+        <div id="result-box" class="mb-6 py-3 px-4 rounded-xl text-lg font-extrabold text-center bg-gray-100 text-gray-600 transition-all duration-300">
+            준비가 되면 아래 버튼을 눌러주세요!
+        </div>
+
+        <!-- 선택 버튼 그룹 -->
+        <div class="grid grid-cols-3 gap-3 mb-6">
+            <button onclick="play('scissors')" class="choice-btn flex flex-col items-center justify-center bg-gradient-to-br from-yellow-300 to-yellow-400 hover:from-yellow-400 hover:to-yellow-500 text-white rounded-2xl py-4 shadow-lg focus:outline-none">
+                <span class="text-4xl mb-1">✌️</span>
+                <span class="font-bold text-yellow-900 text-sm">가위</span>
+            </button>
+            <button onclick="play('rock')" class="choice-btn flex flex-col items-center justify-center bg-gradient-to-br from-red-400 to-red-500 hover:from-red-500 hover:to-red-600 text-white rounded-2xl py-4 shadow-lg focus:outline-none">
+                <span class="text-4xl mb-1">✊</span>
+                <span class="font-bold text-red-950 text-sm">바위</span>
+            </button>
+            <button onclick="play('paper')" class="choice-btn flex flex-col items-center justify-center bg-gradient-to-br from-blue-400 to-blue-500 hover:from-blue-500 hover:to-blue-600 text-white rounded-2xl py-4 shadow-lg focus:outline-none">
+                <span class="text-4xl mb-1">✋</span>
+                <span class="font-bold text-blue-950 text-sm">보</span>
+            </button>
+        </div>
+
+        <!-- 초기화 버튼 -->
+        <button onclick="resetGame()" class="text-xs text-gray-400 hover:text-gray-600 font-bold underline focus:outline-none">
+            전적 초기화하기
+        </button>
+    </div>
+
+    <script>
+        // 게임 상태 데이터 (In-Memory State)
+        let stats = {
+            wins: 0,
+            draws: 0,
+            losses: 0,
+            currentStreak: 0,
+            maxStreak: 0
+        };
+
+        // 가위바위보 기호 매핑
+        const emojis = {
+            scissors: '✌️',
+            rock: '✊',
+            paper: '✋',
+            thinking: '✊'
+        };
+
+        const labels = {
+            scissors: '가위',
+            rock: '바위',
+            paper: '보'
+        };
+
+        // UI 업데이트 함수
+        function updateUI() {
+            document.getElementById('wins').textContent = stats.wins;
+            document.getElementById('draws').textContent = stats.draws;
+            document.getElementById('losses').textContent = stats.losses;
+            document.getElementById('current-streak').textContent = stats.currentStreak;
+            document.getElementById('max-streak').textContent = stats.maxStreak;
+        }
+
+        // 가위바위보 핵심 로직
+        function play(playerChoice) {
+            const choices = ['scissors', 'rock', 'paper'];
+            
+            // 플레이어 선택 표시
+            const playerDisplay = document.getElementById('player-display');
+            const playerLabel = document.getElementById('player-label');
+            const computerDisplay = document.getElementById('computer-display');
+            const computerLabel = document.getElementById('computer-label');
+            const resultBox = document.getElementById('result-box');
+
+            playerDisplay.textContent = emojis[playerChoice];
+            playerLabel.textContent = labels[playerChoice];
+
+            // 컴퓨터 선택 "생각중..." 애니메이션 효과
+            computerDisplay.textContent = emojis.thinking;
+            computerDisplay.classList.add('shaking');
+            playerDisplay.classList.add('shaking');
+            computerLabel.textContent = '선택 중...';
+            resultBox.textContent = '안내면 진거 가위바위보..!';
+            resultBox.className = "mb-6 py-3 px-4 rounded-xl text-lg font-extrabold text-center bg-yellow-100 text-yellow-700";
+
+            // 버튼 일시 비활성화로 연속 클릭 방지
+            const buttons = document.querySelectorAll('.choice-btn');
+            buttons.forEach(btn => btn.disabled = true);
+
+            setTimeout(() => {
+                // 흔들기 애니메이션 중지
+                computerDisplay.classList.remove('shaking');
+                playerDisplay.classList.remove('shaking');
+                buttons.forEach(btn => btn.disabled = false);
+
+                // 컴퓨터의 실제 선택 결정
+                const computerChoice = choices[Math.floor(Math.random() * 3)];
+                computerDisplay.textContent = emojis[computerChoice];
+                computerLabel.textContent = labels[computerChoice];
+
+                // 승무패 판정
+                let result = ''; // 'win', 'draw', 'lose'
+                
+                if (playerChoice === computerChoice) {
+                    result = 'draw';
+                } else if (
+                    (playerChoice === 'rock' && computerChoice === 'scissors') ||
+                    (playerChoice === 'scissors' && computerChoice === 'paper') ||
+                    (playerChoice === 'paper' && computerChoice === 'rock')
+                ) {
+                    result = 'win';
+                } else {
+                    result = 'lose';
+                }
+
+                // 결과 처리 및 점수 반영
+                if (result === 'win') {
+                    stats.wins++;
+                    stats.currentStreak++;
+                    if (stats.currentStreak > stats.maxStreak) {
+                        stats.maxStreak = stats.currentStreak;
+                    }
+                    resultBox.textContent = `이겼습니다! 🎉 (+${stats.currentStreak}연승)`;
+                    resultBox.className = "mb-6 py-3 px-4 rounded-xl text-lg font-extrabold text-center bg-green-100 text-green-700 transform scale-105 transition-transform";
+                } else if (result === 'lose') {
+                    stats.losses++;
+                    stats.currentStreak = 0;
+                    resultBox.textContent = '아쉽게 패배했습니다.. 😢';
+                    resultBox.className = "mb-6 py-3 px-4 rounded-xl text-lg font-extrabold text-center bg-red-100 text-red-700";
+                } else {
+                    stats.draws++;
+                    resultBox.textContent = '비겼습니다! 다시 도전하세요! 🤝';
+                    resultBox.className = "mb-6 py-3 px-4 rounded-xl text-lg font-extrabold text-center bg-gray-200 text-gray-700";
+                }
+
+                updateUI();
+            }, 600); // 0.6초 뒤 결과 출력 (애니메이션감 부여)
+        }
+
+        // 전적 초기화
+        function resetGame() {
+            stats = {
+                wins: 0,
+                draws: 0,
+                losses: 0,
+                currentStreak: 0,
+                maxStreak: 0
+            };
+            document.getElementById('player-display').textContent = '❓';
+            document.getElementById('player-label').textContent = '-';
+            document.getElementById('computer-display').textContent = '❓';
+            document.getElementById('computer-label').textContent = '-';
+            
+            const resultBox = document.getElementById('result-box');
+            resultBox.textContent = '전적이 초기화되었습니다. 다시 시작해 보세요!';
+            resultBox.className = "mb-6 py-3 px-4 rounded-xl text-lg font-extrabold text-center bg-gray-100 text-gray-600";
+            
+            updateUI();
+        }
+    </script>
+</body>
+</html>
